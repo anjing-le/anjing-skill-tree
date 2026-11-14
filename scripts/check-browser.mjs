@@ -13,17 +13,20 @@ try {
   assert.equal(await page.locator('[data-node]').count(), 73);
   assert.equal(await page.locator('[data-module]').count(), 24);
   assert.equal(await page.locator('[data-domain]').count(), 5);
-  assert.equal((await page.locator('body').innerText()).trim(), '');
+  assert.equal(await page.locator('#garden h1, #garden header, #garden footer').count(), 0);
+  assert.match(await page.locator('#garden').innerText(), /业务与技术决策/);
+  assert.match(await page.locator('#garden').innerText(), /业务经营与责任边界/);
   assert.equal(await page.locator('[data-node][data-level="0"]').count(), 73);
   await page.screenshot({ path: 'output/desktop.png' });
 
-  // Every leaf must actually be pointer-accessible, not covered by another node.
-  const covered = await page.locator('[data-node]').evaluateAll(leaves => leaves.filter(leaf => {
-    const box = leaf.getBoundingClientRect();
-    const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
-    return hit?.closest('[data-node]') !== leaf;
-  }).map(leaf => leaf.dataset.node));
-  assert.deepEqual(covered, [], 'all desktop leaves must be clickable');
+  // Every node must actually be pointer-accessible after scrolling into view.
+  for (const control of await page.locator('[data-node]').all()) {
+    await control.scrollIntoViewIfNeeded();
+    assert.equal(await control.evaluate(node => {
+      const box = node.getBoundingClientRect();
+      return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)?.closest('[data-node]') === node;
+    }), true, 'every desktop node must be clickable');
+  }
 
   await page.locator('[data-node="1.1.1"]').click();
   await page.locator('dialog[open]').waitFor();
@@ -117,6 +120,6 @@ try {
   assert.match(await blockedPage.locator('#save-status').innerText(), /未能保存/);
   assert.equal(await blockedPage.locator('[data-node="1.1.1"]').getAttribute('data-level'), '1');
   assert.deepEqual(errors, []);
-  console.log('Browser checks passed: 73 clickable leaves, blank home, levels, safe notes, reload, keyboard, export/import confirmation, invalid import, 390/320px layouts, unavailable storage.');
+  console.log('Browser checks passed: 73 clickable named nodes, no decorative heading, levels, safe notes, reload, keyboard, export/import confirmation, invalid import, 390/320px layouts, unavailable storage.');
   await blocked.close();
 } finally { await browser.close(); }

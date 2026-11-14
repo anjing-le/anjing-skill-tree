@@ -2,7 +2,7 @@ const node = (id, name, points) => ({ id, name, points: points.split('；') });
 const module = (id, name, nodes) => ({ id, name, nodes });
 
 export const levels = [
-  { name: '未点亮', short: '留白', description: '还没有建立认识。留白也是生长的一部分。' },
+  { name: '未点亮', short: '留白', description: '尚未学习这个节点。' },
   { name: 'L1 · 知道', short: '知道', description: '知道它是什么、解决什么问题、什么时候可能用到，需要时知道往哪里查。', evidence: '用自己的话写下它的用途与一个例子。' },
   { name: 'L2 · 理解', short: '理解', description: '能讲清原理、适用边界、方案取舍和常见失败；条件改变后，也能继续推理。', evidence: '记录一次场景判断、选择理由与反例。' },
   { name: 'L3 · 实践与负责', short: '实践与负责', description: '在明确场景中实际做过、验证过并承担过责任，具备再次负责类似问题的能力。', evidence: '记录具体场景、本人职责和验证证据。' },
