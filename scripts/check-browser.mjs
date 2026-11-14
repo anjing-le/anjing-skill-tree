@@ -68,6 +68,7 @@ try {
   await page.getByRole('button', { name: '合并导入', exact: true }).click();
   assert.equal(await page.locator('[data-node="1.1.1"]').getAttribute('data-level'), '3');
   await page.locator('#import-file').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{"schema":"other/v1","nodes":{}}') });
+  await page.waitForFunction(() => document.querySelector('#save-status')?.textContent.includes('未导入'));
   assert.match(await page.locator('#save-status').innerText(), /未导入/);
   assert.equal(await page.locator('[data-node="1.1.1"]').getAttribute('data-level'), '3');
   await page.keyboard.press('Escape');
