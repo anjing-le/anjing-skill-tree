@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f8f4e9" />
+    <meta name="description" content="安静的知识树。慢慢学习，一点一点生长。" />
+    <title>study.anjing.cc</title>
+    <link rel="icon" href="/seed.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <script type="module" src="/src/app.js"></script>
+  </head>
+  <body>
+    <main id="garden" aria-label="研发负责人知识树"></main>
+    <button class="garden-key" id="open-garden" type="button" aria-label="打开知识地图与进度备份">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 33Q17 22 22 12M21 20C9 21 7 13 8 9c9-1 15 2 13 11ZM22 14C22 6 28 4 33 5c2 7-3 12-11 9Z" /></svg>
+    </button>
+    <dialog id="details" aria-labelledby="panel-title">
+      <div class="panel-bar"><nav id="breadcrumbs" aria-label="知识路径"></nav><button id="close-details" class="icon-button" type="button" aria-label="关闭详情"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" /></svg></button></div>
+      <div id="panel-content"></div>
+    </dialog>
+    <input id="import-file" type="file" accept="application/json,.json" hidden />
+    <span id="announcement" class="sr-only" role="status" aria-live="polite"></span>
+  </body>
+</html>
