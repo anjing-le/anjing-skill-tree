@@ -47,11 +47,26 @@ npm run build
 - GitHub：`anjing-le/anjing-skill-tree`（public）。
 - Cloudflare Pages 项目：`anjing-skill-tree`。
 - 生产分支：`main`。
-- 构建命令：`npm run build`。
+- 构建命令：`npm test && npm run build`。
 - 输出目录：`dist`。
 - 正式域名：`study.anjing.cc`。
 
-Cloudflare Pages 已连接上述 GitHub 仓库。修改后先运行测试与构建，再推送；如未自动触发构建，可从 Pages 控制台重新部署。进度仍属于各访问者自己的浏览器，网站部署不会写入任何人的学习等级。域名可用状态取决于 DNS 与证书验证，不能仅凭添加自定义域名认定已上线。
+Cloudflare Workers and Pages 的 GitHub 应用需包含 `anjing-le/anjing-skill-tree`，采用选定仓库授权，不需要开放全部仓库。`main` 推送后由 Cloudflare Pages 接收 GitHub 事件，运行测试与构建，再更新 `study.anjing.cc`。测试或构建失败时，旧的成功版本继续提供服务。其他分支不会更新生产站点；预览部署暂未开启。
+
+部署后可访问 `https://study.anjing.cc/build-info.json`，将其中的 `commit` 与推送提交的完整 SHA 对照，确认正式域名提供了该版本。这个文件只记录代码版本和构建时间，不包含进度、笔记或凭据。不要把手动重建成功当作自动部署已验证；排查时同时检查 GitHub 的 Cloudflare 状态检查和 Pages 部署的触发类型、提交 SHA。
+
+本地改动示例：
+
+```sh
+npm test
+npm run build
+git diff --check
+git add <本次修改的文件>
+git commit -m "Describe the change"
+git push origin main
+```
+
+进度仍属于各访问者自己的浏览器，网站部署不会写入任何人的学习等级。`study.anjing.cc` 的 CNAME 指向 `anjing-skill-tree.pages.dev`，自定义域名与 HTTPS 已完成验证。
 
 ## 视觉约定
 
