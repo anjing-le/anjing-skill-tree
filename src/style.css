@@ -19,7 +19,7 @@ body::before {
 }
 button, a, textarea { font: inherit; }
 button { cursor: pointer; color: inherit; }
-button:focus-visible, a:focus-visible { outline: 2px dashed #737c65; outline-offset: 4px; }
+button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px dashed #737c65; outline-offset: 3px; }
 #garden { min-height: 100svh; padding: 70px 42px 80px; }
 .knowledge-map { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 30px; width: min(1540px, 100%); margin: 0 auto; align-items: start; }
 .domain-tree { margin: 0; min-width: 0; }
@@ -46,7 +46,11 @@ button:focus-visible, a:focus-visible { outline: 2px dashed #737c65; outline-off
 .knowledge-node[data-level='1'] .node-dots i:first-child,
 .knowledge-node[data-level='2'] .node-dots i:not(:last-child),
 .knowledge-node[data-level='3'] .node-dots i { background: color-mix(in srgb, var(--leaf) 78%, #444b39); }
-.garden-key { position: fixed; bottom: 20px; right: 22px; width: 44px; height: 44px; border: 1px solid #d9dccd; background: var(--paper); border-radius: 50%; padding: 7px; opacity: .8; }
+.garden-key { position: fixed; bottom: 20px; right: 22px; width: 44px; height: 44px; border: 1px solid #d9dccd; background: var(--paper); border-radius: 50%; padding: 7px; }
+#open-plan { position: fixed; bottom: 20px; right: 74px; display: flex; align-items: center; gap: 8px; padding: 0 16px; height: 44px; border: 1px solid #bcc8ad; border-radius: 24px; background: #e9efdc; font-size: 13px; box-shadow: 0 3px 10px #454b3510; }
+#open-plan:hover { background: #dfe9ce; }
+#open-plan svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+.knowledge-node { scroll-margin-block: 75px; }
 .garden-key:hover { opacity: 1; background: #edeedf; }
 .garden-key svg { width: 100%; height: 100%; fill: #707765; }
 dialog { position: fixed; inset: 20px 20px 20px auto; margin: 0; width: min(462px, calc(100vw - 40px)); max-width: none; height: calc(100dvh - 40px); max-height: none; border: 1px solid #c4c8b6; border-radius: 16px; padding: 0 28px 35px; background: var(--paper); box-shadow: 0 8px 35px #3d40360c; overflow: auto; scrollbar-width: thin; scrollbar-color: #c5c5b6 transparent; overscroll-behavior: contain; }
@@ -61,6 +65,29 @@ html:has(dialog[open]) { overflow: hidden; }
 #breadcrumbs button + button::before { content: '/'; margin-right: 7px; color: #b4b4a4; }
 #breadcrumbs button:hover { color: var(--ink); }
 .panel-heading { padding-top: 27px; margin-bottom: 25px; }
+dialog { color: var(--ink); --muted: #676b5d; scroll-padding-top: 96px; }
+#route { width: 100%; font: inherit; font-size: 14px; height: 44px; padding: 0 10px; background: #fffdf780; color: var(--ink); border: 1px solid #d4d7c6; border-radius: 10px; }
+.priority-tabs { display: grid; grid-template-columns: repeat(4, 1fr); margin: 12px 0 6px; gap: 4px; }
+.priority-tabs button { min-height: 40px; border-radius: 8px; font-size: 12px; background: none; border: 1px solid transparent; padding: 0; }
+.priority-tabs button[aria-pressed=true] { background: #e6eddc; border-color: #bdc9ae; }
+.plan-count, .copy-status { font-size: 12px; color: var(--muted); line-height: 1.8; }
+.plan-count { margin: 16px 0 12px; }
+.lesson-card { padding: 18px; background: color-mix(in srgb, var(--soft) 32%, var(--paper)); border-radius: 14px; }
+.lesson-card small { display: block; font-size: 12px; line-height: 1.7; margin-bottom: 8px; color: #555c4e; }
+.lesson-card > p { font-size: 16px; line-height: 1.75; font-weight: 500; }
+.start-lesson { background: #45583d; color: #fffdf6; font-size: 13px; border: none; border-radius: 10px; min-height: 42px; padding: 0 17px; margin: 14px 0 0; }
+.start-lesson:hover { background: #34492c; }
+.fold, .exercise { font-size: 13px; line-height: 1.85; }
+.fold summary { cursor: pointer; font-weight: 500; padding: 10px 0; }
+.lesson-card .fold { margin-top: 10px; border-top: 1px solid #595b4626; }
+.lesson-card .fold + .fold { margin-top: 0; }
+.lesson-card .fold:last-child { margin-bottom: -9px; }
+.fold p { margin-bottom: 10px; }
+.plan-help { color: var(--muted); font-size: 12px; }
+.reviews { margin-top: 14px; }
+.exercise, #panel-content .plan-list-title { margin-top: 24px; }
+.exercise h2, #panel-content .plan-list-title { margin-bottom: 6px; }
+.copy-status textarea { width: 100%; font: inherit; padding: 8px; }
 h1, h2, h3, p { margin: 0; }
 h1 { font-size: 23px; font-weight: 500; line-height: 1.6; letter-spacing: .02em; }
 h2 { font-size: 14px; font-weight: 500; margin-bottom: 15px; }
@@ -129,6 +156,9 @@ section { margin-top: 30px; }
   .topic-branches { margin-left: 3px; padding-left: 16px; }
   .knowledge-node::before { left: -17px; width: 15px; }
   .garden-key { bottom: 17px; right: 16px; }
+  #open-plan { bottom: 17px; right: 68px; }
+  .lesson-card { padding: 15px; }
+  .priority-tabs button { min-height: 44px; }
   dialog { inset: auto 0 0; width: 100%; height: min(88dvh,860px); max-height: 88dvh; border-radius: 18px 18px 0 0; border-bottom: 0; padding: 0 22px 28px; }
   .panel-bar { padding-top: 12px; }
   h1 { font-size: 21px; }

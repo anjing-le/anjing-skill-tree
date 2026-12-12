@@ -1,4 +1,5 @@
-import { domains, allNodes, nodeById, levels } from './data.js';
+import { domains, allNodes, nodeById, levels, tracks, capabilities, priorities } from './data.js';
+import { priorityOf, skillsOf, studyPlan, tutorPrompt } from './plan.js';
 import { STORAGE_KEY, readProgress, storeProgress, validateProgress, stats } from './progress.js';
 
 const $ = selector => document.querySelector(selector);
@@ -11,6 +12,7 @@ let progress = loaded.progress;
 let storageError = loaded.error;
 let selection = { kind: 'overview' };
 let returnFocus = null;
+let route = '', priority = '';
 
 function el(tag, attrs = {}, children = []) {
   const element = document.createElement(tag);
@@ -30,7 +32,8 @@ function button(text, handler, className = '') {
 const itemsOf = domain => domain.modules.flatMap(group => group.nodes);
 function announce(text) { $('#announcement').textContent = text; }
 function persist() {
-  storageError = storeProgress(storage, progress);
+  // A failed initial read may indicate a damaged or newer backup. Leave its bytes intact.
+  storageError = loaded.error ? '未能保存：原进度不可读，未覆盖本机记录。请先导出本次笔记。' : storeProgress(storage, progress);
   const feedback = $('#save-status');
   if (feedback) { feedback.textContent = storageError || '已保存在此浏览器'; feedback.classList.toggle('error', Boolean(storageError)); }
 }
@@ -102,6 +105,7 @@ dialog.addEventListener('click', event => {
   if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closePanel();
 });
 $('#open-garden').addEventListener('click', () => openPanel({ kind: 'overview' }));
+$('#open-plan').addEventListener('click', () => openPanel({ kind: 'plan' }));
 
 function heading(name, subtitle) {
   const group = el('div', { class: 'panel-heading' }, [el('h1', { id: 'panel-title', text: name })]);
@@ -125,10 +129,111 @@ function listing(name, subtitle, handler, domain, level) {
   control.append(el('span', { class: 'row-arrow', 'aria-hidden': 'true', text: '›' }));
   return control;
 }
+function lessonLink(item) {
+  const level = progress.nodes[item.id]?.level || 0;
+  const fromPlan = selection.kind === 'plan';
+  return listing(item.name, priorityOf(item.id) + ' · ' + levels[level].name,
+    () => openPanel({ kind: 'node', id: item.id, fromPlan }), item.domain, level);
+}
+
+function renderPlan(content) {
+  content.append(heading('今日学习', '每次练一个问题。先说出自己的方案，再看思路、做验证，最后自己定级。'));
+  const select = el('select', { id: 'route', 'aria-label': '选择学习路线' }, [el('option', { value: '', text: '全部路线 · 综合顺序' })]);
+  for (const [label, groups] of [['岗位与专项', tracks], ['核心能力', capabilities]]) {
+    const opt = el('optgroup', { label });
+    groups.forEach(group => opt.append(el('option', { value: group.name, text: group.name })));
+    select.append(opt);
+  }
+  select.value = route;
+  const tabs = el('div', { class: 'priority-tabs', role: 'group', 'aria-label': '优先级' });
+  const result = el('div', { class: 'plan-result' });
+  function refresh() {
+    for (const tab of tabs.children) tab.setAttribute('aria-pressed', String(tab.dataset.priority === priority));
+    const { nodes, understood, next, reviews } = studyPlan(progress, route, priority);
+    result.replaceChildren(el('p', { class: 'plan-count', role: 'status', text: nodes.length
+      ? '达到 L2 及以上　' + understood + ' / ' + nodes.length + '　·　待复习 ' + reviews.length
+      : '这条路线没有该优先级的节点，请选择「全部」。' }));
+    if (!nodes.length) return;
+    if (next) {
+      const action = button('开始练习 →', () => openPanel({ kind: 'node', id: next.id, fromPlan: true }), 'start-lesson');
+      const featured = el('div', { class: 'lesson-card', style: '--soft:' + next.domain.soft }, [
+        el('small', { text: priorityOf(next.id) + '　/　' + next.name }),
+        el('p', { text: next.question }), action,
+      ]);
+      result.append(featured);
+    } else {
+      result.append(el('p', { class: 'intro', text: '本组都已达到理解。用实际项目验证一个判断，记录职责和证据后再考虑 L3。' }));
+    }
+    if (reviews.length) {
+      const review = el('details', { class: 'fold reviews' }, [el('summary', { text: '待复习 · ' + reviews.length })]);
+      reviews.forEach(item => review.append(lessonLink(item)));
+      result.append(review);
+    }
+    const list = el('div', { class: 'node-list' }, nodes.map(item => lessonLink(item)));
+    result.append(el('h2', { class: 'plan-list-title', text: '学习顺序' }), list);
+  }
+  select.addEventListener('change', () => { route = select.value; priority = ''; refresh(); });
+  for (const [index, label] of ['全部', 'P0 先学', 'P1 进阶', 'P2 拓展'].entries()) {
+    const key = priorities[index - 1]?.name || '';
+    const tab = button(label, () => { priority = key; refresh(); });
+    tab.dataset.priority = key;
+    tabs.append(tab);
+  }
+  const help = el('details', { class: 'fold plan-help' }, [
+    el('summary', { text: '推荐与复习规则' }),
+    el('p', { text: '综合顺序按 P0 → P1 → P2；专项路线按前置知识排序。推荐当前范围内第一个未达到 L2 的节点，随时可以自己选题。' }),
+    el('p', { text: '按上次修改笔记或等级的时间，L1、L2、L3 分别在 1、7、30 天后列入复习。复习后重新选择等级即可重计，不自动升降级。' }),
+  ]);
+  content.append(select, tabs, help, result);
+  refresh();
+}
+
+function renderChallenge(item) {
+  const card = el('div', { class: 'lesson-card' }, [
+    el('small', { text: [priorityOf(item.id), ...skillsOf(item.id).map(group => group.name)].join('　/　') }),
+    el('p', { text: item.question }),
+  ]);
+  const hint = el('details', { class: 'fold' }, [
+    el('summary', { text: '对照思路' }), el('p', { text: item.reasoning }),
+  ]);
+  const exercise = el('div', { class: 'exercise' }, [
+    el('h2', { text: '动手验证' }), el('p', { text: item.exercise }),
+  ]);
+  const status = el('div', { class: 'copy-status', role: 'status' });
+  const copy = button('复制带学提示词', async () => {
+    const prompt = tutorPrompt(item);
+    try {
+      await navigator.clipboard.writeText(prompt);
+      status.replaceChildren('已复制，可粘贴给 AI 陪练。不含个人笔记。');
+    } catch {
+      const manual = el('textarea', { readonly: '', rows: '5', 'aria-label': '带学提示词' });
+      manual.value = prompt;
+      status.replaceChildren('无法访问剪贴板，请手动复制：', manual);
+      manual.select();
+    }
+  }, 'quiet-button');
+  exercise.append(copy, status);
+  card.append(hint);
+  if (item.followUp) card.append(el('details', { class: 'fold' }, [
+    el('summary', { text: '面试追问' }), el('p', { text: item.followUp }),
+  ]));
+  return [card, exercise];
+}
+
 function renderPanel() {
   const content = $('#panel-content'), breadcrumbs = $('#breadcrumbs');
   content.replaceChildren(); breadcrumbs.replaceChildren();
   breadcrumbs.append(crumb('知识树', { kind: 'overview' }));
+  if (selection.kind === 'plan' || selection.kind === 'overview') {
+    content.style.removeProperty('--leaf'); content.style.removeProperty('--soft');
+  }
+  if (selection.kind === 'plan') {
+    renderPlan(content);
+    return;
+  }
+  if (selection.fromPlan) {
+    breadcrumbs.append(crumb('今日学习', { kind: 'plan' }));
+  }
   let domain, group, item;
   if (selection.kind === 'node') { item = nodeById.get(selection.id); domain = item.domain; group = item.group; }
   if (selection.kind === 'domain') domain = domains.find(d => d.id === selection.id);
@@ -142,8 +247,8 @@ function renderPanel() {
   }
   if (group) breadcrumbs.append(crumb(group.name, { kind: 'module', id: group.id }));
   if (selection.kind === 'overview') {
-    content.style.removeProperty('--leaf'); content.style.removeProperty('--soft');
     content.append(heading('知识地图'), summary(allNodes));
+    content.append(button('今日学习 →', () => openPanel({ kind: 'plan' }), 'start-lesson'));
     const list = el('div', { class: 'node-list' });
     domains.forEach(d => {
       const count = stats(progress, itemsOf(d));
@@ -168,11 +273,11 @@ function renderPanel() {
   if (selection.kind === 'module') {
     content.append(heading(group.name), summary(group.nodes));
     const list = el('div', { class: 'node-list' });
-    group.nodes.forEach(n => { const level = progress.nodes[n.id]?.level || 0; list.append(listing(n.name, levels[level].name, () => openPanel({ kind: 'node', id: n.id }), domain, level)); });
+    group.nodes.forEach(n => list.append(lessonLink(nodeById.get(n.id))));
     content.append(list); return;
   }
   const record = progress.nodes[item.id] || { level: 0, notes: '' };
-  content.append(heading(item.name));
+  content.append(heading(item.name), ...renderChallenge(item));
   const topics = el('section', { class: 'topics' }, [el('h2', { text: '具体学什么' }), el('ul', {}, item.points.map(point => el('li', { text: point })))]);
   content.append(topics);
   const learning = el('section', { class: 'learning' }, [el('h2', { text: '走到了哪里' })]);
@@ -206,6 +311,7 @@ function renderPanel() {
   notes.append(el('label', { for: 'node-notes', text: '我的理解与实践' }), el('p', { id: 'evidence-hint', class: 'field-hint', text: levels[record.level].evidence || '可以先记录一个问题、一次判断，或一份实践证据。' }), textarea,
     el('p', { id: 'save-status', class: storageError ? 'save-status error' : 'save-status', role: 'status', text: storageError || '填写后自动保存在此浏览器' }));
   content.append(notes);
+  if (selection.fromPlan) content.append(button('返回学习计划', () => openPanel({ kind: 'plan' }), 'start-lesson'));
 }
 
 function exportProgress() {
@@ -251,3 +357,10 @@ window.addEventListener('storage', event => {
 });
 window.matchMedia('(max-width: 680px)').addEventListener('change', renderGarden);
 renderGarden();
+function openShortcut() {
+  if (location.hash === '#today') openPanel({ kind: 'plan' });
+  const id = location.hash.slice(1);
+  if (nodeById.has(id)) openPanel({ kind: 'node', id, fromPlan: true });
+}
+window.addEventListener('hashchange', openShortcut);
+openShortcut();
